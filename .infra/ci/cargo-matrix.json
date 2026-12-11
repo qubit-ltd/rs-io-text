@@ -12,6 +12,26 @@
       "commands": ["check", "test", "doc"],
       "defaultFeatures": false,
       "features": []
+    },
+    {
+      "name": "rustdoc-tests",
+      "commands": ["doc-test"],
+      "defaultFeatures": true
+    },
+    {
+      "name": "readme-quick-start",
+      "manifestPath": "tests/fixtures/readme_quick_start/Cargo.toml",
+      "commands": ["test"],
+      "binTargets": ["readme-quick-start"],
+      "defaultFeatures": true
+    },
+    {
+      "name": "fuzz-support-tests",
+      "manifestPath": "fuzz/Cargo.toml",
+      "commands": ["test"],
+      "testTargets": ["report_decode_error_tests", "append_limit_error_tests"],
+      "lib": true,
+      "defaultFeatures": true
     }
   ]
 }

@@ -14,9 +14,6 @@ use std::task::Waker;
 use qubit_io::AsyncInput;
 use qubit_io::AsyncOutput;
 use qubit_io_text::AsyncUtf8TextReader;
-use qubit_io_text::LineEnding;
-use qubit_io_text::TextWriter;
-use qubit_io_text::Utf8TextWriter;
 include!(concat!(env!("OUT_DIR"), "/user_guide_examples.rs"));
 
 /// Supplies EOF to verify delivery of a previously retained line prefix.
@@ -106,24 +103,6 @@ fn complete<F: Future>(future: F) -> F::Output {
 
 /// Compiles and executes the documented synchronous and asynchronous examples.
 fn main() -> std::io::Result<()> {
-    let mut bytes = Vec::new();
-    let mut writer = Utf8TextWriter::new(&mut bytes).with_line_ending(LineEnding::CrLf);
-
-    writer.write_line("hello")?;
-    writer.write_str("中文")?;
-    writer.finish()?;
-
-    let (output, pending) = writer.into_parts();
-    let pending = match pending {
-        qubit_io::BufferedOutputRecovery::Pending(buffer) => buffer,
-        qubit_io::BufferedOutputRecovery::Indeterminate(_) => {
-            panic!("unexpected indeterminate recovery")
-        }
-    };
-    assert!(pending.readable().is_empty());
-    assert_eq!("hello\r\n中文".as_bytes(), output.as_slice());
-    user_guide_examples::readme_english::run()?;
-    user_guide_examples::readme_chinese::run()?;
     user_guide_examples::guide_english::run()?;
     user_guide_examples::guide_chinese::run()?;
     user_guide_examples::reader_recovery_english::run()?;
@@ -239,4 +218,12 @@ fn main() -> std::io::Result<()> {
         );
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn test_documented_examples_execute() {
+        super::main().expect("documented examples should execute successfully");
+    }
 }

@@ -16,16 +16,6 @@ fn main() {
     let project = manifest.join("../../..");
     let mut generated = String::from("mod user_guide_examples {\n");
     for (file, heading, name) in [
-        (
-            "README.md",
-            "## Quick Start: Encode a UTF-8 Text Message",
-            "readme_english",
-        ),
-        (
-            "README.zh_CN.md",
-            "## 快速开始：编码一条 UTF-8 文本消息",
-            "readme_chinese",
-        ),
         ("doc/user_guide.md", "## Core Workflow", "guide_english"),
         ("doc/user_guide.zh_CN.md", "## 核心流程", "guide_chinese"),
         (

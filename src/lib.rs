@@ -16,6 +16,32 @@
 //! [`AsyncCharsetTextWriter`] drive the same charset state machines through
 //! runtime-neutral [`qubit_io::AsyncByteInput`] and
 //! [`qubit_io::AsyncByteOutput`].
+//!
+//! ## Quick Start
+//!
+//! Encode a UTF-8 message and finish the writer before using the bytes:
+//!
+//! ```
+//! use qubit_io_text::{LineEnding, TextWriter, Utf8TextWriter};
+//!
+//! fn main() -> std::io::Result<()> {
+//!     let mut bytes = Vec::new();
+//!     let mut writer = Utf8TextWriter::new(&mut bytes).with_line_ending(LineEnding::CrLf);
+//!     writer.write_line("hello")?;
+//!     writer.write_str("中文")?;
+//!     writer.finish()?;
+//!     let (output, recovery) = writer.into_parts();
+//!     let pending = match recovery {
+//!         qubit_io::BufferedOutputRecovery::Pending(buffer) => buffer,
+//!         qubit_io::BufferedOutputRecovery::Indeterminate(_) => {
+//!             panic!("unexpected indeterminate recovery")
+//!         }
+//!     };
+//!     assert!(pending.readable().is_empty());
+//!     assert_eq!("hello\r\n中文".as_bytes(), output.as_slice());
+//!     Ok(())
+//! }
+//! ```
 #![deny(missing_docs)]
 
 mod adapters;
