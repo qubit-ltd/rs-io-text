@@ -3,7 +3,7 @@
 [![Rust CI](https://github.com/qubit-ltd/rs-io-text/actions/workflows/ci.yml/badge.svg)](https://github.com/qubit-ltd/rs-io-text/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://qubit-ltd.github.io/rs-io-text/coverage-badge.json)](https://qubit-ltd.github.io/rs-io-text/coverage/)
 [![Crates.io](https://img.shields.io/crates/v/qubit-io-text.svg?color=blue)](https://crates.io/crates/qubit-io-text)
-[![Rust](https://img.shields.io/badge/rust-1.94+-blue.svg?logo=rust)](https://www.rust-lang.org)
+[![Rust](https://img.shields.io/badge/rust-1.100.1+-blue.svg?logo=rust)](https://www.rust-lang.org)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![中文文档](https://img.shields.io/badge/文档-中文版-blue.svg)](README.zh_CN.md)
 
@@ -32,7 +32,7 @@ streams without selecting an async runtime.
 ```toml
 [dependencies]
 qubit-io-text = "0.9"
-qubit-io = "0.19"
+qubit-io = "0.20"
 ```
 
 ## Quick Start: Encode a UTF-8 Text Message
@@ -67,7 +67,7 @@ directly in the consuming package:
 [dependencies]
 qubit-io-text = "0.9"
 qubit-codec-text = "^0.9"
-qubit-io = "0.19"
+qubit-io = "0.20"
 ```
 
 ## Runtime-Neutral Async

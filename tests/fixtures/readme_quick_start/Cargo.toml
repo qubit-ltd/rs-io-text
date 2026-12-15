@@ -8,5 +8,5 @@ publish = false
 
 [dependencies]
 qubit-io-text = { version = "^0.9" }
-qubit-io = "^0.19"
+qubit-io = "^0.20"
 qubit-codec-text = "^0.9"

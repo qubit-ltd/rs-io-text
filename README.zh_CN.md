@@ -3,7 +3,7 @@
 [![Rust CI](https://github.com/qubit-ltd/rs-io-text/actions/workflows/ci.yml/badge.svg)](https://github.com/qubit-ltd/rs-io-text/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://qubit-ltd.github.io/rs-io-text/coverage-badge.json)](https://qubit-ltd.github.io/rs-io-text/coverage/)
 [![Crates.io](https://img.shields.io/crates/v/qubit-io-text.svg?color=blue)](https://crates.io/crates/qubit-io-text)
-[![Rust](https://img.shields.io/badge/rust-1.94+-blue.svg?logo=rust)](https://www.rust-lang.org)
+[![Rust](https://img.shields.io/badge/rust-1.100.1+-blue.svg?logo=rust)](https://www.rust-lang.org)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![English Document](https://img.shields.io/badge/Document-English-blue.svg)](README.md)
 
@@ -32,7 +32,7 @@ Charset 算法保留在 `qubit-codec-text`；本 crate 只负责在流上驱动�
 ```toml
 [dependencies]
 qubit-io-text = "0.9"
-qubit-io = "0.19"
+qubit-io = "0.20"
 ```
 
 ## 快速开始：编码一条 UTF-8 文本消息
@@ -66,7 +66,7 @@ Charset 和异步示例使用这些 crate 所拥有的类型，因此消费方�
 [dependencies]
 qubit-io-text = "0.9"
 qubit-codec-text = "^0.9"
-qubit-io = "0.19"
+qubit-io = "0.20"
 ```
 
 ## 运行时无关的异步 API
