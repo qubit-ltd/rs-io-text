@@ -586,7 +586,9 @@ where
     ///
     /// # Errors
     ///
-    /// Returns input, decoder, or incomplete-EOF errors.
+    /// Returns input, decoder, or incomplete-EOF errors. Returns
+    /// [`io::ErrorKind::InvalidInput`] without consuming input while discard
+    /// of a rejected line is interrupted; resume with a line-reading method.
     ///
     /// # Cancellation safety
     ///
@@ -594,6 +596,11 @@ where
     /// reader. Retrying on the same reader does not discard a partial encoded
     /// character.
     pub async fn read_char_async(&mut self) -> io::Result<Option<char>> {
+        self.ensure_not_rejecting_line_async()?;
+        self.read_char_actual_async().await
+    }
+
+    async fn read_char_actual_async(&mut self) -> io::Result<Option<char>> {
         if let Some(ch) = self.pending_char.take() {
             return Ok(Some(ch));
         }
@@ -618,7 +625,9 @@ where
     ///
     /// # Errors
     ///
-    /// Returns input and decoding errors.
+    /// Returns input and decoding errors. Returns
+    /// [`io::ErrorKind::InvalidInput`] without consuming input while discard
+    /// of a rejected line is interrupted; resume with a line-reading method.
     ///
     /// # Cancellation safety
     ///
@@ -626,6 +635,10 @@ where
     /// contain a successfully decoded prefix. Resume on the same reader and
     /// do not append that prefix a second time.
     pub async fn read_chars_async(&mut self, output: &mut Vec<char>, max: usize) -> io::Result<usize> {
+        if max == 0 {
+            return Ok(0);
+        }
+        self.ensure_not_rejecting_line_async()?;
         let mut count = 0;
         if max > 0
             && let Some(ch) = self.pending_char.take()
@@ -656,7 +669,9 @@ where
     ///
     /// # Errors
     ///
-    /// Returns input and decoding errors.
+    /// Returns input and decoding errors. Returns
+    /// [`io::ErrorKind::InvalidInput`] without consuming input while discard
+    /// of a rejected line is interrupted; resume with a line-reading method.
     ///
     /// # Cancellation safety
     ///
@@ -664,6 +679,7 @@ where
     /// contain a successfully decoded prefix. Resume on the same reader and
     /// do not append that prefix a second time.
     pub async fn read_to_string_async(&mut self, output: &mut String) -> io::Result<usize> {
+        self.ensure_not_rejecting_line_async()?;
         let mut count = 0;
         if let Some(ch) = self.pending_char.take() {
             output.push(ch);
@@ -715,11 +731,15 @@ where
     /// do not append that prefix a second time. A later call starts a fresh
     /// append limit, and an overflow rolls back only text appended by that
     /// later call; it does not roll back reader input already consumed.
+    /// While discarding a rejected line is interrupted, this method returns
+    /// [`io::ErrorKind::InvalidInput`] without consuming input; resume with a
+    /// line-reading method.
     pub async fn read_to_string_limited_async(
         &mut self,
         output: &mut String,
         max_append_len: usize,
     ) -> io::Result<usize> {
+        self.ensure_not_rejecting_line_async()?;
         let initial_len = output.len();
         let mut count = 0;
         while let Some(ch) = self.read_char_async().await? {
@@ -935,6 +955,16 @@ where
         Ok(Some(ch))
     }
 
+    fn ensure_not_rejecting_line_async(&self) -> io::Result<()> {
+        if self.rejected_line.is_some() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "resume the rejected line with a line-reading method",
+            ));
+        }
+        Ok(())
+    }
+
     /// Discards the remainder of the current line after a bounded read fails.
     ///
     /// # Parameters
@@ -946,7 +976,7 @@ where
     /// Returns input or decoding errors encountered while discarding.
     async fn discard_line_after_limit_async(&mut self, line_endings: LineEndingSet) -> io::Result<()> {
         loop {
-            let Some(ch) = self.read_char_async().await? else {
+            let Some(ch) = self.read_char_actual_async().await? else {
                 return Ok(());
             };
             if needs_crlf_lookahead(ch, line_endings) {

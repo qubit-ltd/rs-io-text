@@ -236,6 +236,17 @@ where
         self.char_position = 0;
         self.char_limit = 0;
     }
+
+    /// Rejects public character reads while a bounded line discard is pending.
+    fn ensure_not_rejecting_line(&self) -> io::Result<()> {
+        if self.rejected_line.is_some() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "resume the rejected line with a line-reading method",
+            ));
+        }
+        Ok(())
+    }
 }
 
 impl<R, D> BufferedTextReader<R, D>
@@ -320,7 +331,7 @@ where
     /// Returns an I/O or decoding error while consuming the line remainder.
     fn discard_line_after_limit(&mut self, line_endings: LineEndingSet) -> io::Result<()> {
         let mut pending = self.pending_char.take();
-        let result = discard_line_with(line_endings, &mut pending, || self.read_char());
+        let result = discard_line_with(line_endings, &mut pending, || self.read_char_actual());
         self.pending_char = pending;
         result
     }
@@ -334,6 +345,23 @@ where
         self.discard_line_after_limit(line_endings)?;
         self.rejected_line = None;
         Ok(crate::io_error::text_append_limit_error(limit))
+    }
+
+    /// Reads a character without applying the rejected-line guard.
+    fn read_char_actual(&mut self) -> io::Result<Option<char>> {
+        if let Some(ch) = self.pending_char.take() {
+            return Ok(Some(ch));
+        }
+        if !self.fill_chars()? {
+            return Ok(None);
+        }
+        // SAFETY: `fill_chars()` returned true, so `char_position < char_limit`.
+        // The decode driver validates transcode output counts and checks reset
+        // and finish bounds; the corresponding storage is available before each
+        // call. Thus `char_limit <= chars.len()`, and this index is in bounds.
+        let ch = unsafe { UncheckedSlice::read(self.chars.as_slice(), self.char_position) };
+        self.char_position += 1;
+        Ok(Some(ch))
     }
 
     /// Decodes the retained EOF tail according to the decoder's policy.
@@ -456,8 +484,13 @@ where
     /// Returns input or decoding errors. Returns [`io::ErrorKind::InvalidData`]
     /// and restores `output` to its original length when the next decoded
     /// character would exceed `max_append_len`. Previously consumed characters
-    /// remain consumed by the reader.
+    /// remain consumed by the reader. While discarding a rejected bounded line
+    /// is interrupted, character and string reads return
+    /// [`io::ErrorKind::InvalidInput`] without consuming input; resume with a
+    /// line-reading method so it can finish discarding and report the original
+    /// limit error.
     pub fn read_to_string_limited(&mut self, output: &mut String, max_append_len: usize) -> io::Result<usize> {
+        self.ensure_not_rejecting_line()?;
         let initial_len = output.len();
         let mut count = 0;
         while let Some(ch) = self.read_char()? {
@@ -492,8 +525,10 @@ where
     /// the error is returned. If discarding hits an input error, retry either
     /// line-reading method on this reader: it resumes with the original limit
     /// and line-ending policy, then reports the original `InvalidData` once
-    /// before reading the next line. Character-reading methods and
-    /// [`Self::into_parts`] do not resume this line-level recovery.
+    /// before reading the next line. While discard is interrupted, character
+    /// and string reads return
+    /// [`io::ErrorKind::InvalidInput`] without consuming input. Resume with a
+    /// line-reading method. [`Self::into_parts`] does not resume this recovery.
     pub fn read_line_limited(&mut self, output: &mut String, max_append_len: usize) -> io::Result<bool> {
         if self.rejected_line.is_some() {
             return Err(self.finish_rejected_line()?);
@@ -562,22 +597,13 @@ where
     ///
     /// # Errors
     ///
-    /// Returns an I/O or decoding error. Characters already consumed remain
-    /// consumed.
+    /// Returns an I/O or decoding error. Returns
+    /// [`io::ErrorKind::InvalidInput`] without consuming input while discard
+    /// of a rejected line is interrupted; resume with a line-reading method.
+    /// Characters already consumed remain consumed.
     fn read_char(&mut self) -> Result<Option<char>, Self::Error> {
-        if let Some(ch) = self.pending_char.take() {
-            return Ok(Some(ch));
-        }
-        if !self.fill_chars()? {
-            return Ok(None);
-        }
-        // SAFETY: `fill_chars()` returned true, so `char_position < char_limit`.
-        // The decode driver validates transcode output counts and checks reset
-        // and finish bounds; the corresponding storage is available before each
-        // call. Thus `char_limit <= chars.len()`, and this index is in bounds.
-        let ch = unsafe { UncheckedSlice::read(self.chars.as_slice(), self.char_position) };
-        self.char_position += 1;
-        Ok(Some(ch))
+        self.ensure_not_rejecting_line()?;
+        self.read_char_actual()
     }
 
     /// Appends up to `max` decoded characters to `output`.
@@ -593,9 +619,16 @@ where
     ///
     /// # Errors
     ///
-    /// Returns an I/O or decoding error. Any prefix appended before the error
-    /// remains in `output`.
+    /// Returns an I/O or decoding error. A zero-length read returns `0`, even
+    /// while rejected-line discard is pending. Other reads return
+    /// [`io::ErrorKind::InvalidInput`] without consuming input until a
+    /// line-reading method resumes recovery. Any prefix appended before an
+    /// error remains in `output`.
     fn read_chars(&mut self, output: &mut Vec<char>, max: usize) -> Result<usize, Self::Error> {
+        if max == 0 {
+            return Ok(0);
+        }
+        self.ensure_not_rejecting_line()?;
         let mut count = 0;
         if max > 0
             && let Some(ch) = self.pending_char.take()
@@ -626,9 +659,12 @@ where
     ///
     /// # Errors
     ///
-    /// Returns an I/O or decoding error. Any prefix appended before the error
-    /// remains in `output`.
+    /// Returns an I/O or decoding error. Returns
+    /// [`io::ErrorKind::InvalidInput`] without consuming input while discard
+    /// of a rejected line is interrupted; resume with a line-reading method.
+    /// Any prefix appended before an error remains in `output`.
     fn read_to_string(&mut self, output: &mut String) -> Result<usize, Self::Error> {
+        self.ensure_not_rejecting_line()?;
         let mut count = 0;
         if let Some(ch) = self.pending_char.take() {
             output.push(ch);

@@ -171,8 +171,8 @@ impl TextLineReader for StrTextReader<'_> {
     /// not produce an additional empty line.
     ///
     /// # Parameters
-    /// - `output`: String that receives the line contents, without its
-    ///   terminator.
+    /// - `output`: String that receives the line contents, including its
+    ///   recognized terminator.
     ///
     /// # Returns
     /// `true` if a line was read, or `false` if no text remains. The result is

@@ -30,6 +30,7 @@ use qubit_io_text::LineEndingSet;
 use qubit_io_text::TextAppendLimitError;
 use qubit_io_text::TextLineReader;
 use qubit_io_text::TextReader;
+use qubit_io_text::Utf8TextReader;
 
 struct ReadChunkLimit {
     source: Cursor<Vec<u8>>,
@@ -386,6 +387,80 @@ fn test_rejected_line_retries_repeated_errors_and_reports_original_limit_once() 
     assert_eq!("seed:", output);
     assert!(reader.read_line(&mut output)?);
     assert_eq!("seed:ok\n", output);
+    Ok(())
+}
+
+#[test]
+fn test_rejected_line_blocks_character_reads_until_line_recovery() -> std::io::Result<()> {
+    let input = RejectedLineInput {
+        text: b"ab\nok\n",
+        position: 0,
+        failures: vec![1],
+    };
+    let mut reader = BufferedTextReader::with_capacity(
+        input,
+        CharsetDecoder::with_policy(Utf8Codec, CharsetDecodePolicy::report()),
+        1,
+    );
+    let mut output = String::from("prefix:");
+    assert_eq!(
+        ErrorKind::WouldBlock,
+        reader.read_line_limited(&mut output, 0).unwrap_err().kind()
+    );
+    assert_eq!(1, reader.inner().position);
+
+    let error = reader.read_char().unwrap_err();
+    assert_eq!(ErrorKind::InvalidInput, error.kind());
+    let mut chars = vec!['x'];
+    assert_eq!(0, reader.read_chars(&mut chars, 0)?);
+    assert_eq!(vec!['x'], chars);
+    assert_eq!(
+        ErrorKind::InvalidInput,
+        reader.read_chars(&mut chars, 1).unwrap_err().kind()
+    );
+    assert_eq!(
+        ErrorKind::InvalidInput,
+        reader.read_to_string(&mut output).unwrap_err().kind()
+    );
+    assert_eq!(
+        ErrorKind::InvalidInput,
+        reader.read_to_string_limited(&mut output, 8).unwrap_err().kind()
+    );
+    assert_eq!(1, reader.inner().position);
+    assert_eq!("prefix:", output);
+
+    let limit_error = reader.read_line_limited(&mut output, 99).unwrap_err();
+    assert_eq!(ErrorKind::InvalidData, limit_error.kind());
+    assert_eq!(
+        0,
+        limit_error
+            .get_ref()
+            .expect("structured append limit error")
+            .downcast_ref::<TextAppendLimitError>()
+            .expect("append limit source")
+            .max_append_len()
+    );
+    assert!(reader.read_line_limited(&mut output, 99)?);
+    assert_eq!("prefix:ok\n", output);
+
+    let input = RejectedLineInput {
+        text: b"ab\nok\n",
+        position: 0,
+        failures: vec![1],
+    };
+    let mut reader = Utf8TextReader::new(input);
+    let mut output = String::new();
+    assert_eq!(
+        ErrorKind::WouldBlock,
+        reader.read_line_limited(&mut output, 0).unwrap_err().kind()
+    );
+    assert_eq!(ErrorKind::InvalidInput, reader.read_char().unwrap_err().kind());
+    assert_eq!(
+        ErrorKind::InvalidData,
+        reader.read_line(&mut output).unwrap_err().kind()
+    );
+    assert!(reader.read_line(&mut output)?);
+    assert_eq!("ok\n", output);
     Ok(())
 }
 

@@ -41,7 +41,7 @@ reads the same bytes back as text.
 [dependencies]
 qubit-io-text = "0.9"
 qubit-codec-text = "^0.9"
-qubit-io = "0.19"
+qubit-io = "0.20"
 ```
 
 This guide uses `Utf8Codec` and `AsyncByteOutput`, which are owned by
@@ -364,24 +364,26 @@ fn append_limit(error: &std::io::Error) -> Option<usize> {
   length. The reader can still consume or read ahead in the underlying input,
   and the limit does not impose a raw input-byte bound.
 
-  For `read_line_limited` and `read_line_limited_async`, the rejected line is
-  discarded through its configured line ending or EOF before the original
-  `InvalidData` limit error is returned. If an input error interrupts discarding,
-  it is returned first and the reader retains recovery state. Continue with a
-  line-reading method on the same reader; it resumes discarding with the original
-  limit and line-ending configuration, then reports the original `InvalidData`
-  once. The next line read starts at the next record.
+  For `read_line_limited` and `read_line_limited_async`, a rejected line is
+  discarded through its configured terminator or EOF before its original
+  `InvalidData` limit error is returned. If an input error interrupts discard,
+  or an async discard is cancelled, public character, batch, and string reads
+  return `InvalidInput` without consuming input. Resume with a line-reading
+  method on the same reader; it continues using the original limit and line
+  ending configuration, reports that original limit error once, then allows
+  reading the next record. A zero-length batch read still returns `0`.
 
-- An asynchronous line read cancelled before the append limit is exceeded can
-  leave a successfully decoded prefix in its destination. Resume that read on
-  the same reader without appending the prefix again; the limit counts bytes
-  appended by each call, not the whole logical line. Once a line exceeds its
-  limit, the destination is rolled back. Cancellation while discarding the
-  rejected record also leaves recovery state for the next line-reading call. For
-  input `abcdef\nok\n` with limit `4`, the rejected `abcdef\n` record is
-  discarded, `InvalidData` is reported, and the next line read returns `ok\n`.
-  This recovery does not apply to character reads or reader `into_parts`; see
-  [Recovering unread text](#recovering-unread-text) for that separate handoff.
+- An async line read cancelled before the append limit is exceeded can leave a
+  decoded prefix in its destination. Resume on the same reader without
+  appending the prefix again. The limit applies to each call, not the whole
+  logical line. After overflow the destination is rolled back to that call's
+  starting length. If the caller needs whole-line rollback, save the output
+  length at the logical line start and truncate to it after the resumed line
+  read reports the original limit error. For example, with `ab\nok\n` and
+  limit `0`, interruption while discarding before `b` leaves recovery pending;
+  resume a line read to finish discard and report `InvalidData`, then the next
+  line read returns `ok\n`. `into_parts` does not resume line recovery; see
+  [Recovering unread text](#recovering-unread-text).
 
 ### Recovering pending bytes
 

@@ -1191,6 +1191,76 @@ fn test_rejected_line_survives_cancellation() -> io::Result<()> {
 }
 
 #[test]
+fn test_rejected_line_blocks_character_reads_until_line_recovery() -> io::Result<()> {
+    let progress = Rc::new(Cell::new(0));
+    let input = ChunkedAsyncInput::new(b"ab\nok\n".to_vec(), 1, false).with_progress(progress.clone());
+    let mut reader = AsyncCharsetTextReader::new(input, Utf8Codec, CharsetDecodePolicy::report());
+    let mut output = String::from("prefix:");
+    let mut context = test_context();
+    let mut future = Box::pin(reader.read_line_limited_async(&mut output, 0));
+    assert!(poll_until_position(future.as_mut(), &mut context, &progress, 1));
+    drop(future);
+
+    assert_eq!(
+        io::ErrorKind::InvalidInput,
+        complete(reader.read_char_async()).unwrap_err().kind()
+    );
+    let mut chars = vec!['x'];
+    assert_eq!(0, complete(reader.read_chars_async(&mut chars, 0))?);
+    assert_eq!(vec!['x'], chars);
+    assert_eq!(
+        io::ErrorKind::InvalidInput,
+        complete(reader.read_chars_async(&mut chars, 1)).unwrap_err().kind()
+    );
+    assert_eq!(
+        io::ErrorKind::InvalidInput,
+        complete(reader.read_to_string_async(&mut output)).unwrap_err().kind()
+    );
+    assert_eq!(
+        io::ErrorKind::InvalidInput,
+        complete(reader.read_to_string_limited_async(&mut output, 8))
+            .unwrap_err()
+            .kind()
+    );
+    assert_eq!(1, progress.get());
+    assert_eq!("prefix:", output);
+
+    let limit_error = complete(reader.read_line_limited_async(&mut output, 99)).unwrap_err();
+    assert_eq!(io::ErrorKind::InvalidData, limit_error.kind());
+    assert_eq!(
+        0,
+        limit_error
+            .get_ref()
+            .expect("structured append limit error")
+            .downcast_ref::<TextAppendLimitError>()
+            .expect("append limit source")
+            .max_append_len()
+    );
+    assert!(complete(reader.read_line_limited_async(&mut output, 99))?);
+    assert_eq!("prefix:ok\n", output);
+
+    let progress = Rc::new(Cell::new(0));
+    let input = ChunkedAsyncInput::new(b"ab\nok\n".to_vec(), 1, false).with_progress(progress.clone());
+    let mut reader = AsyncUtf8TextReader::new(input);
+    let mut output = String::new();
+    let mut context = test_context();
+    let mut future = Box::pin(reader.read_line_limited_async(&mut output, 0));
+    assert!(poll_until_position(future.as_mut(), &mut context, &progress, 1));
+    drop(future);
+    assert_eq!(
+        io::ErrorKind::InvalidInput,
+        complete(reader.read_char_async()).unwrap_err().kind()
+    );
+    assert_eq!(
+        io::ErrorKind::InvalidData,
+        complete(reader.read_line_async(&mut output)).unwrap_err().kind()
+    );
+    assert!(complete(reader.read_line_async(&mut output))?);
+    assert_eq!("ok\n", output);
+    Ok(())
+}
+
+#[test]
 fn test_rejected_line_survives_repeated_cancellation() -> io::Result<()> {
     let progress = Rc::new(Cell::new(0));
     let input = ChunkedAsyncInput::new(b"abcdefgh\nok\n".to_vec(), 1, false).with_progress(progress.clone());

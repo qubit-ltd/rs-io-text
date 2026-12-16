@@ -165,7 +165,9 @@ where
     /// Returns input or UTF-8 errors. Returns [`io::ErrorKind::InvalidData`]
     /// and restores `output` to its original length when the decoded text
     /// exceeds `max_append_len`. Previously consumed characters remain
-    /// consumed by the reader.
+    /// consumed by the reader. If discarding a rejected bounded line was
+    /// interrupted, this returns [`io::ErrorKind::InvalidInput`] without
+    /// consuming input; resume with a line-reading method.
     #[inline]
     pub fn read_to_string_limited(&mut self, output: &mut String, max_append_len: usize) -> io::Result<usize> {
         self.reader.read_to_string_limited(output, max_append_len)
@@ -179,6 +181,8 @@ where
     /// If discarding hits an input error, retry a line-reading method on this
     /// reader to resume with the original limit and line-ending policy; the
     /// original overflow error is then reported once before the next line.
+    /// While discard is interrupted, character and string reads return
+    /// [`io::ErrorKind::InvalidInput`] without consuming input.
     ///
     /// # Parameters
     ///
