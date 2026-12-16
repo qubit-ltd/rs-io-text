@@ -32,7 +32,7 @@ Charset 算法保留在 `qubit-codec-text`；本 crate 只负责在流上驱动�
 ```toml
 [dependencies]
 qubit-io-text = "0.9"
-qubit-io = "0.20"
+qubit-io = "0.21"
 ```
 
 ## 快速开始：编码一条 UTF-8 文本消息
@@ -66,7 +66,7 @@ Charset 和异步示例使用这些 crate 所拥有的类型，因此消费方�
 [dependencies]
 qubit-io-text = "0.9"
 qubit-codec-text = "^0.9"
-qubit-io = "0.20"
+qubit-io = "0.21"
 ```
 
 ## 运行时无关的异步 API

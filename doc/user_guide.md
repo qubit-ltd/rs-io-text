@@ -41,7 +41,7 @@ reads the same bytes back as text.
 [dependencies]
 qubit-io-text = "0.9"
 qubit-codec-text = "^0.9"
-qubit-io = "0.20"
+qubit-io = "0.21.0"
 ```
 
 This guide uses `Utf8Codec` and `AsyncByteOutput`, which are owned by

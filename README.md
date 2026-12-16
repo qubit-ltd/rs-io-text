@@ -32,7 +32,7 @@ streams without selecting an async runtime.
 ```toml
 [dependencies]
 qubit-io-text = "0.9"
-qubit-io = "0.20"
+qubit-io = "0.21"
 ```
 
 ## Quick Start: Encode a UTF-8 Text Message
@@ -67,7 +67,7 @@ directly in the consuming package:
 [dependencies]
 qubit-io-text = "0.9"
 qubit-codec-text = "^0.9"
-qubit-io = "0.20"
+qubit-io = "0.21"
 ```
 
 ## Runtime-Neutral Async

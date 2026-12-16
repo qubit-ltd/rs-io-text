@@ -82,7 +82,7 @@ dependencies = [
 name = "qubit-codec"
 version = "0.18.0"
 dependencies = [
- "qubit-io",
+ "qubit-io 0.20.0",
  "qubit-utils",
  "thiserror",
 ]
@@ -106,12 +106,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "qubit-io"
+version = "0.21.0"
+dependencies = [
+ "qubit-utils",
+]
+
+[[package]]
 name = "qubit-io-text"
 version = "0.9.7"
 dependencies = [
  "qubit-codec",
  "qubit-codec-text",
- "qubit-io",
+ "qubit-io 0.21.0",
  "qubit-utils",
 ]
 
@@ -122,7 +129,7 @@ dependencies = [
  "libfuzzer-sys",
  "qubit-codec",
  "qubit-codec-text",
- "qubit-io",
+ "qubit-io 0.21.0",
  "qubit-io-text",
 ]
 

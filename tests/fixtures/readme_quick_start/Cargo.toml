@@ -8,5 +8,5 @@ publish = false
 
 [dependencies]
 qubit-io-text = { version = "^0.9", path = "../../.." }
-qubit-io = "^0.20"
+qubit-io = { version = "^0.21", path = "../../../../rs-io" }
 qubit-codec-text = { version = "^0.9", path = "../../../../rs-codec-text" }

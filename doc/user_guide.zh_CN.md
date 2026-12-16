@@ -39,7 +39,7 @@ Adapter 再将这些 trait 连接到字符串、字符流、UTF-8 字节流或�
 [dependencies]
 qubit-io-text = "0.9"
 qubit-codec-text = "^0.9"
-qubit-io = "0.20"
+qubit-io = "0.21.0"
 ```
 
 本指南使用由 `qubit-codec-text` 和 `qubit-io` 提供的 `Utf8Codec` 与
