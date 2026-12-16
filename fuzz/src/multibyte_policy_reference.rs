@@ -50,6 +50,17 @@ pub(crate) fn decode_reference(
             let first = read_u16(&input[offset..offset + 2], encoding);
             if (0xd800..=0xdbff).contains(&first) {
                 if remaining < 4 {
+                    if matches!(encoding, ReferenceEncoding::Utf16Be)
+                        && remaining == 3
+                        && !(0xdc..=0xdf).contains(&input[offset + 2])
+                    {
+                        handle_error(&mut result, policy, offset + 2);
+                        if result.error_offset.is_some() {
+                            break;
+                        }
+                        offset += 2;
+                        continue;
+                    }
                     handle_error(&mut result, policy, offset);
                     break;
                 }
@@ -241,6 +252,19 @@ mod tests {
             "A",
             Some(2),
         );
+    }
+
+    #[test]
+    fn test_utf16_be_impossible_surrogate_prefix_preserves_tail_error() {
+        use ReferenceEncoding::Utf16Be;
+        check(
+            &[0xd8, 0x0d, 0x00],
+            Utf16Be,
+            CharsetDecodePolicy::replace('!'),
+            "!!",
+            None,
+        );
+        check(&[0xd8, 0x0d, 0x00], Utf16Be, CharsetDecodePolicy::report(), "", Some(2));
     }
 
     #[test]

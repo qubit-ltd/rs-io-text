@@ -1192,6 +1192,7 @@ mod tests {
     use super::is_fault;
     use super::parse;
     use super::reference_utf8;
+    use super::run;
     use super::run_reader_with;
     use super::run_reject_reader;
     use super::run_reject_reader_with;
@@ -2156,6 +2157,11 @@ mod tests {
             assert_eq!(stats.operations, OP_LIMIT);
             assert!(!stats.reader_eof);
         }
+    }
+
+    #[test]
+    fn test_utf16_be_impossible_surrogate_prefix_with_partial_tail() {
+        run(&[1, 3, 4, 1, 0, 0, 1, 0xd8, 0x0d, 0x00]);
     }
 
     #[test]
