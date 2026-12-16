@@ -291,7 +291,7 @@ fn test_write_chars_reports_original_slice_indices_across_chunks() {
 }
 
 #[test]
-fn test_write_chars_output_failure_preserves_an_ordered_prefix() {
+fn test_write_chars_output_failure_reports_indeterminate_recovery() {
     let mut output = OneShotWriteFailure::default();
     let mut writer =
         CharsetTextWriter::new_with_buffer_capacity(&mut output, Utf8Codec, CharsetEncodePolicy::report(), 8);
@@ -299,9 +299,10 @@ fn test_write_chars_output_failure_preserves_an_ordered_prefix() {
     let chars: Vec<char> = text.chars().collect();
     assert_eq!(ErrorKind::BrokenPipe, writer.write_chars(&chars).unwrap_err().kind());
     let (output, recovery) = writer.into_parts();
-    let qubit_io::BufferedOutputRecovery::Pending(buffer) = recovery else {
-        panic!("ordinary writes must have determinate recovery");
+    let qubit_io::BufferedOutputRecovery::Indeterminate(buffer) = recovery else {
+        panic!("a sink write error must report indeterminate recovery");
     };
+    assert_eq!(&text.as_bytes()[..1], output.bytes.as_slice());
     let mut delivered_and_pending = output.bytes.clone();
     delivered_and_pending.extend_from_slice(buffer.readable());
     assert!(text.as_bytes().starts_with(&delivered_and_pending));
@@ -370,7 +371,7 @@ fn test_finish_error_leaves_charset_writer_available_for_retry() {
 }
 
 #[test]
-fn test_write_methods_buffer_with_sufficient_capacity() {
+fn test_write_methods_flush_error_reports_indeterminate_recovery() {
     let mut writer =
         CharsetTextWriter::new_with_buffer_capacity(FailingWriter, AsciiCodec, CharsetEncodePolicy::report(), 64);
     writer.write_char('x').unwrap();
@@ -379,47 +380,47 @@ fn test_write_methods_buffer_with_sufficient_capacity() {
     assert_eq!(ErrorKind::Other, writer.flush().unwrap_err().kind());
     let (_, recovery) = writer.into_parts();
     match recovery {
-        qubit_io::BufferedOutputRecovery::Pending(buffer) => assert_eq!(b"xxx\n", buffer.readable()),
-        qubit_io::BufferedOutputRecovery::Indeterminate(_) => panic!("no inner write panicked"),
+        qubit_io::BufferedOutputRecovery::Indeterminate(buffer) => assert_eq!(b"xxx\n", buffer.readable()),
+        qubit_io::BufferedOutputRecovery::Pending(_) => panic!("a sink write error must be indeterminate"),
     }
 }
 
 #[test]
-fn test_capacity_pressure_reports_output_error_and_keeps_pending_bytes() {
+fn test_capacity_pressure_write_error_reports_indeterminate_recovery() {
     let mut writer =
         CharsetTextWriter::new_with_buffer_capacity(FailingWriter, AsciiCodec, CharsetEncodePolicy::report(), 1);
     writer.write_char('x').unwrap();
     assert_eq!(ErrorKind::Other, writer.write_chars(&['y']).unwrap_err().kind());
     let (_, recovery) = writer.into_parts();
     match recovery {
-        qubit_io::BufferedOutputRecovery::Pending(buffer) => assert_eq!(b"x", buffer.readable()),
-        qubit_io::BufferedOutputRecovery::Indeterminate(_) => panic!("no inner write panicked"),
+        qubit_io::BufferedOutputRecovery::Indeterminate(buffer) => assert_eq!(b"x", buffer.readable()),
+        qubit_io::BufferedOutputRecovery::Pending(_) => panic!("a sink write error must be indeterminate"),
     }
 }
 
 #[test]
-fn test_capacity_pressure_from_single_char_keeps_pending_bytes() {
+fn test_capacity_pressure_single_char_error_reports_indeterminate_recovery() {
     let mut writer =
         CharsetTextWriter::new_with_buffer_capacity(FailingWriter, AsciiCodec, CharsetEncodePolicy::report(), 1);
     writer.write_char('x').unwrap();
     assert_eq!(ErrorKind::Other, writer.write_char('y').unwrap_err().kind());
     let (_, recovery) = writer.into_parts();
     match recovery {
-        qubit_io::BufferedOutputRecovery::Pending(buffer) => assert_eq!(b"x", buffer.readable()),
-        qubit_io::BufferedOutputRecovery::Indeterminate(_) => panic!("no inner write panicked"),
+        qubit_io::BufferedOutputRecovery::Indeterminate(buffer) => assert_eq!(b"x", buffer.readable()),
+        qubit_io::BufferedOutputRecovery::Pending(_) => panic!("a sink write error must be indeterminate"),
     }
 }
 
 #[test]
-fn test_capacity_pressure_from_line_keeps_pending_bytes() {
+fn test_capacity_pressure_line_error_reports_indeterminate_recovery() {
     let mut writer =
         CharsetTextWriter::new_with_buffer_capacity(FailingWriter, AsciiCodec, CharsetEncodePolicy::report(), 1);
     writer.write_char('x').unwrap();
     assert_eq!(ErrorKind::Other, writer.write_line("y").unwrap_err().kind());
     let (_, recovery) = writer.into_parts();
     match recovery {
-        qubit_io::BufferedOutputRecovery::Pending(buffer) => assert_eq!(b"x", buffer.readable()),
-        qubit_io::BufferedOutputRecovery::Indeterminate(_) => panic!("no inner write panicked"),
+        qubit_io::BufferedOutputRecovery::Indeterminate(buffer) => assert_eq!(b"x", buffer.readable()),
+        qubit_io::BufferedOutputRecovery::Pending(_) => panic!("a sink write error must be indeterminate"),
     }
 }
 

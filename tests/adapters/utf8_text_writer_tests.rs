@@ -286,7 +286,7 @@ fn test_write_line_after_finish_rejects_empty_and_non_empty_lines() -> io::Resul
 }
 
 #[test]
-fn test_write_line_body_error_does_not_append_line_ending() {
+fn test_write_line_body_error_reports_indeterminate_without_line_ending() {
     let output = FailOnByteOnceOutput {
         bytes: Vec::new(),
         fail_on: b'!',
@@ -297,8 +297,8 @@ fn test_write_line_body_error_does_not_append_line_ending() {
     let error = writer.write_line(&body).expect_err("body delivery should fail");
     assert_eq!(ErrorKind::BrokenPipe, error.kind());
     let (output, recovery) = writer.into_parts();
-    let qubit_io::BufferedOutputRecovery::Pending(pending) = recovery else {
-        panic!("unexpected indeterminate recovery")
+    let qubit_io::BufferedOutputRecovery::Indeterminate(pending) = recovery else {
+        panic!("a sink write error must report indeterminate recovery")
     };
     let mut recovered = output.bytes;
     recovered.extend_from_slice(pending.readable());
@@ -307,7 +307,7 @@ fn test_write_line_body_error_does_not_append_line_ending() {
 }
 
 #[test]
-fn test_write_line_ending_write_flush_error_keeps_body_bytes() {
+fn test_write_line_ending_error_reports_indeterminate_body_prefix() {
     let output = FailOnByteOnceOutput {
         bytes: Vec::new(),
         fail_on: b'b',
@@ -320,8 +320,8 @@ fn test_write_line_ending_write_flush_error_keeps_body_bytes() {
         .expect_err("the line-ending write should surface its output flush failure");
     assert_eq!(ErrorKind::BrokenPipe, error.kind());
     let (output, recovery) = writer.into_parts();
-    let qubit_io::BufferedOutputRecovery::Pending(pending) = recovery else {
-        panic!("unexpected indeterminate recovery")
+    let qubit_io::BufferedOutputRecovery::Indeterminate(pending) = recovery else {
+        panic!("a sink write error must report indeterminate recovery")
     };
     let mut recovered = output.bytes;
     recovered.extend_from_slice(pending.readable());
