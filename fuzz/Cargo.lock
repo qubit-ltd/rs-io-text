@@ -82,7 +82,7 @@ dependencies = [
 name = "qubit-codec"
 version = "0.18.0"
 dependencies = [
- "qubit-io 0.20.0",
+ "qubit-io",
  "qubit-utils",
  "thiserror",
 ]
@@ -98,15 +98,6 @@ dependencies = [
 
 [[package]]
 name = "qubit-io"
-version = "0.20.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0fe64414448e6dfe1c731e368fec2927cf04454ec55f6f156ae21cc5c74a3f91"
-dependencies = [
- "qubit-utils",
-]
-
-[[package]]
-name = "qubit-io"
 version = "0.21.0"
 dependencies = [
  "qubit-utils",
@@ -118,7 +109,7 @@ version = "0.9.7"
 dependencies = [
  "qubit-codec",
  "qubit-codec-text",
- "qubit-io 0.21.0",
+ "qubit-io",
  "qubit-utils",
 ]
 
@@ -129,7 +120,7 @@ dependencies = [
  "libfuzzer-sys",
  "qubit-codec",
  "qubit-codec-text",
- "qubit-io 0.21.0",
+ "qubit-io",
  "qubit-io-text",
 ]
 
