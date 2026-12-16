@@ -191,6 +191,9 @@ where
     /// # Errors
     ///
     /// Returns an I/O error when fetching or decoding input fails.
+    /// If discarding an oversized line was interrupted by an input error, this
+    /// method returns `InvalidInput` without consuming more input. Resume with
+    /// an asynchronous line-reading method to continue discarding that line.
     async fn read_char_async(&mut self) -> Result<Option<char>, Self::Error> {
         self.0.read_char_async().await
     }
@@ -206,10 +209,17 @@ where
     /// # Returns
     ///
     /// Returns the number of characters appended, which may be zero at EOF.
+    /// A zero-length read returns `0`. If discarding an oversized line was
+    /// interrupted by an input error, a nonzero read returns `InvalidInput`
+    /// without consuming more input; resume with an asynchronous line-reading
+    /// method to continue discarding that line.
     ///
     /// # Errors
     ///
     /// Returns an I/O error when fetching or decoding input fails.
+    /// If discarding an oversized line was interrupted by an input error, this
+    /// method returns `InvalidInput` without consuming more input. Resume with
+    /// an asynchronous line-reading method to continue discarding that line.
     async fn read_chars_async(&mut self, output: &mut Vec<char>, max: usize) -> Result<usize, Self::Error> {
         self.0.read_chars_async(output, max).await
     }
@@ -228,6 +238,9 @@ where
     /// # Errors
     ///
     /// Returns an I/O error when fetching or decoding input fails.
+    /// If discarding an oversized line was interrupted by an input error, this
+    /// method returns `InvalidInput` without consuming more input. Resume with
+    /// an asynchronous line-reading method to continue discarding that line.
     async fn read_to_string_async(&mut self, output: &mut String) -> Result<usize, Self::Error> {
         self.0.read_to_string_async(output).await
     }

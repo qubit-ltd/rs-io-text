@@ -175,12 +175,19 @@ where
     ///
     /// Returns the number of Unicode scalar values appended to `output`.
     ///
+    /// If discarding an oversized line was interrupted by an input error, this
+    /// method returns [`io::ErrorKind::InvalidInput`] without consuming more
+    /// input. Resume with a line-reading method to continue discarding that
+    /// line.
+    ///
     /// # Errors
     ///
     /// Returns input or decoding errors. Returns [`io::ErrorKind::InvalidData`]
     /// and restores `output` to its original length when the decoded text
     /// exceeds `max_append_len`. Previously consumed characters remain
-    /// consumed by the reader.
+    /// consumed by the reader. Returns [`io::ErrorKind::InvalidInput`] without
+    /// consuming more input if an oversized-line discard was interrupted; use
+    /// a line-reading method to resume.
     pub fn read_to_string_limited(&mut self, output: &mut String, max_append_len: usize) -> io::Result<usize> {
         self.reader.read_to_string_limited(output, max_append_len)
     }
@@ -222,6 +229,11 @@ where
     type Error = io::Error;
 
     /// Reads the next decoded Unicode scalar value, returning `None` at EOF.
+    ///
+    /// If discarding an oversized line was interrupted by an input error, this
+    /// method returns [`io::ErrorKind::InvalidInput`] without consuming more
+    /// input. Resume with a line-reading method to continue discarding that
+    /// line.
     #[inline]
     fn read_char(&mut self) -> Result<Option<char>, Self::Error> {
         self.reader.read_char()
@@ -230,6 +242,10 @@ where
     /// Appends up to `max` decoded characters and returns the appended count.
     ///
     /// If decoding fails, characters already appended remain in `output`.
+    /// A zero-length read returns `0`. If discarding an oversized line was
+    /// interrupted by an input error, a nonzero read returns
+    /// [`io::ErrorKind::InvalidInput`] without consuming more input; resume
+    /// with a line-reading method to continue discarding that line.
     ///
     /// # Parameters
     ///
@@ -245,6 +261,10 @@ where
     ///
     /// If reading or decoding fails, any text already appended remains in
     /// `output`.
+    /// If discarding an oversized line was interrupted by an input error, this
+    /// method returns [`io::ErrorKind::InvalidInput`] without consuming more
+    /// input. Resume with a line-reading method to continue discarding that
+    /// line.
     ///
     /// # Parameters
     ///
