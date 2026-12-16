@@ -2115,7 +2115,8 @@ mod tests {
         let unterminated = run_script(&[2, 0, 0, 0, 0, 0, b't', b'a', b'i', b'l']);
         assert!(unterminated.reader_eof);
         assert!(unterminated.line_ops >= 2);
-        // Zero-limit line recovery uses a fixed CRLF set and has a following record.
+        // Zero-limit line recovery uses a fixed CRLF set and has a following
+        // record.
         let rejected = run_script(&[3, 0, 2, 0, 4, 1, 1, 2, 0, 0, b'A', b'\r', b'\n', b'B', b'\r', b'\n']);
         assert!(rejected.reader_eof);
         assert_eq!(rejected.rejected_records, 2);

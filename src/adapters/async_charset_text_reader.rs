@@ -600,6 +600,7 @@ where
         self.read_char_actual_async().await
     }
 
+    /// Reads a decoded character without checking rejected-line state.
     async fn read_char_actual_async(&mut self) -> io::Result<Option<char>> {
         if let Some(ch) = self.pending_char.take() {
             return Ok(Some(ch));
@@ -955,6 +956,7 @@ where
         Ok(Some(ch))
     }
 
+    /// Rejects character reads while a rejected line awaits recovery.
     fn ensure_not_rejecting_line_async(&self) -> io::Result<()> {
         if self.rejected_line.is_some() {
             return Err(io::Error::new(

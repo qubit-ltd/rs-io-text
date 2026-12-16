@@ -38,7 +38,7 @@ impl TrackingAllocator {
         if !ENABLED.load(Ordering::Relaxed) {
             return;
         }
-        let _ = CURRENT.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+        let _ = CURRENT.try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
             Some(current.saturating_sub(size))
         });
     }

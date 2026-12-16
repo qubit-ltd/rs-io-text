@@ -740,7 +740,7 @@ fn test_async_charset_writer_small_capacity_write_cancellation_preserves_bytes()
     }
     let mut context = test_context();
     {
-        let mut future = Box::pin(writer.write_char_async('e'));
+        let mut future = std::pin::pin!(writer.write_char_async('e'));
         assert!(matches!(future.as_mut().poll(&mut context), Poll::Pending));
     }
     complete(writer.write_char_async('e'))?;
@@ -814,7 +814,7 @@ fn test_async_charset_writer_finish_cancellation_retries_without_repeating_lifec
         assert_eq!(0, calls.get());
         let mut context = test_context();
         {
-            let mut future = Box::pin(writer.finish_async());
+            let mut future = std::pin::pin!(writer.finish_async());
             assert!(matches!(future.as_mut().poll(&mut context), Poll::Pending));
         }
         let expected: &[u8] = if during_flush { b"^A!" } else { b"^" };
@@ -847,7 +847,7 @@ fn test_async_charset_writer_flush_cancellation_preserves_suffix_and_open_state(
         complete(writer.write_str_fully_async("abc"))?;
         let mut context = test_context();
         {
-            let mut future = Box::pin(writer.flush_async());
+            let mut future = std::pin::pin!(writer.flush_async());
             assert!(matches!(future.as_mut().poll(&mut context), Poll::Pending));
         }
         let expected: &[u8] = if during_flush { b"abc" } else { b"a" };
