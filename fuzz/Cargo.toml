@@ -17,8 +17,8 @@ cargo-fuzz = true
 libfuzzer-sys = "^0.4"
 qubit-io = "^0.20"
 qubit-codec = { version = "^0.18", features = ["io"] , path = "../../rs-codec" }
-qubit-codec-text = "^0.9"
-qubit-io-text = { version = "^0.9" }
+qubit-codec-text = { version = "^0.9", path = "../../rs-codec-text" }
+qubit-io-text = { version = "^0.9", path = ".." }
 
 [[bin]]
 name = "charset_stream"
