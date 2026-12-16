@@ -215,7 +215,7 @@ fn test_finish_then_into_parts_returns_output() -> std::io::Result<()> {
 }
 
 #[test]
-fn test_finish_error_leaves_utf8_writer_available_for_retry() {
+fn test_finish_propagates_utf8_writer_output_error() {
     let mut writer = Utf8TextWriter::new(FailingWriter);
 
     let error = writer.finish().expect_err("finish should report write failure");

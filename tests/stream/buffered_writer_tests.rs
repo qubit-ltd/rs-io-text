@@ -383,6 +383,38 @@ struct FlushFailOnceOutput {
     flushed: bool,
 }
 
+#[derive(Debug, Default)]
+struct PartialWriteFailOnceOutput {
+    bytes: Vec<u8>,
+    nonempty_writes: usize,
+}
+
+impl Output for PartialWriteFailOnceOutput {
+    type Item = u8;
+
+    unsafe fn write_unchecked(&mut self, input: &[u8], index: usize, count: usize) -> std::io::Result<usize> {
+        if count == 0 {
+            return Ok(0);
+        }
+        self.nonempty_writes += 1;
+        match self.nonempty_writes {
+            1 => {
+                self.bytes.push(input[index]);
+                Ok(1)
+            }
+            2 => Err(std::io::Error::new(ErrorKind::BrokenPipe, "scripted write failure")),
+            _ => {
+                self.bytes.extend_from_slice(&input[index..index + count]);
+                Ok(count)
+            }
+        }
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
 impl Default for FlushFailOnceOutput {
     fn default() -> Self {
         Self {
@@ -668,7 +700,7 @@ fn test_buffered_writer_finish_propagates_lazy_reset_errors() {
 }
 
 #[test]
-fn test_buffered_writer_finish_error_leaves_writer_available_for_retry() {
+fn test_buffered_writer_finish_propagates_encoder_error() {
     let mut writer = BufferedTextWriter::new(Cursor::new(Vec::new()), ErrorFinishEncoder);
 
     let error = writer.finish().expect_err("finish should report the encoder error");
@@ -702,6 +734,30 @@ fn test_buffered_writer_retries_finish_after_flush_failure() -> std::io::Result<
     assert!(pending.readable().is_empty());
     assert_eq!(b"^A!", output.bytes.as_slice());
     assert!(output.flushed);
+    Ok(())
+}
+
+#[test]
+fn test_buffered_writer_retries_finish_after_partial_write_failure() -> std::io::Result<()> {
+    let mut writer = BufferedTextWriter::new(PartialWriteFailOnceOutput::default(), LifecycleEncoder::default());
+
+    writer.write_char('A')?;
+    let error = writer.finish().expect_err("first finish should report the scripted write failure");
+    assert_eq!(ErrorKind::BrokenPipe, error.kind());
+    assert_eq!(b"^", writer.inner().bytes.as_slice());
+
+    let error = writer.write_str("extra").expect_err("finished writer must reject new text after a write error");
+    assert_eq!(ErrorKind::InvalidInput, error.kind());
+
+    writer.finish()?;
+    let (output, pending) = writer.into_parts();
+    let pending = match pending {
+        qubit_io::BufferedOutputRecovery::Pending(buffer) => buffer,
+        qubit_io::BufferedOutputRecovery::Indeterminate(_) => panic!("unexpected indeterminate recovery"),
+    };
+
+    assert!(pending.readable().is_empty());
+    assert_eq!(b"^A!", output.bytes.as_slice());
     Ok(())
 }
 
