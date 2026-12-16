@@ -2,6 +2,7 @@ tasks = ["style", "clippy", "coverage-cfg-clippy", "verify", "strict-doc", "read
 
 [local]
 verify_package = false
+matrix_jobs = 2
 fuzz_mode = "smoke"
 fuzz_seconds_per_target = 10
 fuzz_max_len = 4096
